@@ -1,0 +1,10 @@
+# Only what the site needs is uploaded.
+/blender
+/docs
+/.claude
+/.next
+/node_modules
+/PROJECT_ODYSSEY_BRIEF.md
+/DEVELOPMENT_PROGRESS.md
+/AGENTS.md
+*.tsbuildinfo

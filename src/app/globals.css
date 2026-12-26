@@ -1,0 +1,598 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-deep: #080f1b;
+  --color-navy: #142538;
+  --color-cyan: #42bfff;
+  --color-solar: #ff9b55;
+  --color-starlight: #dce7f2;
+  /* Nebula Grey is 4.2:1 on Space Navy: use it for small text on Deep Space only. */
+  --color-nebula: #74879b;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-grotesk), system-ui, sans-serif;
+}
+
+body {
+  background: #080f1b;
+  color: #dce7f2;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid #42bfff;
+  outline-offset: 3px;
+}
+/* Headings and sections that only receive focus from the page itself */
+[tabindex="-1"]:not(button):focus-visible {
+  outline: none;
+}
+
+/* Static view: shown while the scene loads and whenever 3D is unavailable. */
+.backdrop {
+  background:
+    radial-gradient(1px 1px at 12% 22%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 28% 9%, #dce7f2, transparent),
+    radial-gradient(1.5px 1.5px at 44% 31%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 61% 14%, #dce7f2, transparent),
+    radial-gradient(1.5px 1.5px at 78% 25%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 91% 11%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 7% 52%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 52% 47%, #dce7f2, transparent),
+    #080f1b;
+}
+.backdrop::after {
+  content: "";
+  position: absolute;
+  left: 38%;
+  top: 52%;
+  width: max(110vw, 900px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 62% 8%, #5b7f9f 0, #24435f 22%, #10202f 45%, #080f1b 68%);
+  box-shadow: 0 -4px 50px -6px rgb(66 191 255 / 0.55), inset 0 3px 14px rgb(160 215 255 / 0.55);
+}
+
+.scene {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.scene[data-visible="true"] {
+  opacity: 1;
+}
+
+/* Darkens the scene behind the introduction, with no visible edges. */
+.scrim {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -30svh;
+  background: linear-gradient(transparent, rgb(8 15 27 / 0.92) 32%, rgb(8 15 27 / 0.92) 78%, transparent);
+}
+@media (min-width: 768px) {
+  .scrim {
+    inset: 0;
+    background: linear-gradient(90deg, rgb(8 15 27 / 0.93), rgb(8 15 27 / 0.6) 55%, transparent);
+    mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent);
+  }
+}
+
+/* Cloud between orbit and the ground. */
+.veil {
+  background: radial-gradient(ellipse at 38% 42%, #f0c9a4, #c99c82 45%, #8d7a86);
+}
+
+/* The lit doorway between the landing site and the station. */
+.glare {
+  background: radial-gradient(ellipse at 50% 48%, #fff1dc, #f3c795 38%, #6d4a35);
+}
+
+/* The light of the projection between the station and open space. */
+.beam {
+  background: radial-gradient(ellipse at 50% 48%, #c9ecff, #58b2ea 36%, #0e3557);
+}
+
+/* The unlit airlock between open space and the archive. */
+.hatch {
+  background: radial-gradient(ellipse at 50% 48%, #1a120d, #07080b 60%);
+}
+
+/* Starlight between the archive window and the ridge. */
+.starwash {
+  background: radial-gradient(ellipse at 50% 42%, #f1efe9, #a9bfe0 30%, #2c4a78 75%, #14284a);
+}
+
+/* A jump between distant destinations. */
+.passage {
+  background: radial-gradient(ellipse at 50% 45%, #142538, #080f1b 70%);
+}
+
+.planet-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.375rem;
+  background: rgb(8 15 27 / 0.72);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.planet-label[data-active="true"] {
+  background: rgb(8 15 27 / 0.92);
+}
+.planet-summary {
+  color: rgb(220 231 242 / 0.85);
+}
+
+/* The screen position comes from blender/panel.py. */
+.laptop {
+  position: relative;
+  aspect-ratio: 1000 / 780;
+  max-width: 14rem;
+  margin-inline: auto;
+  background: url("/panel/laptop.webp") center / 100% 100%;
+}
+.laptop-screen {
+  position: absolute;
+  left: 13.51%;
+  top: 6.32%;
+  width: 72.98%;
+  height: 58.48%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, #17324b, #0a1726);
+  font-size: 0.8125rem;
+}
+.laptop-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.09) 0 28%, transparent 28.4%);
+}
+
+.intro-copy {
+  transition: opacity 0.8s ease;
+}
+[data-phase="loading"] .intro-copy,
+[data-phase="intro"] .intro-copy {
+  opacity: 0;
+  pointer-events: none;
+}
+/* If scripts stall, the introduction still appears. */
+[data-phase="loading"] .intro-copy {
+  animation: reveal 0.6s 9s forwards;
+}
+@keyframes reveal {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .intro-copy {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .backdrop::after {
+    left: 6%;
+    top: 24%;
+  }
+}
+
+/*
+ * Ship controls: two opposite corners cut at an angle and lit, a fine edge, and a band
+ * of light that crosses when pointed at. Two layers sit behind the text, the edge and
+ * then the fill, so the keyboard focus outline is never cut off.
+ */
+@layer components {
+  .control {
+    --cut: 0.7rem;
+    --edge: rgb(116 139 162 / 0.55);
+    --corner: #42bfff;
+    --top: #15293d;
+    --bottom: #0a1522;
+    --shine: rgb(66 191 255 / 0.22);
+    position: relative;
+    isolation: isolate;
+    cursor: pointer;
+    font-family: var(--font-grotesk), system-ui, sans-serif;
+    transition: color 0.2s ease, filter 0.2s ease;
+  }
+  .control::before,
+  .control::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  }
+  /* The edge, brightest at the two cut corners. */
+  .control::before {
+    inset: 0;
+    background:
+      radial-gradient(circle at 0 0, var(--corner) 1rem, transparent 2.4rem),
+      radial-gradient(circle at 100% 100%, var(--corner) 1rem, transparent 2.4rem),
+      var(--edge);
+  }
+  /* A slightly deeper cut than the edge, which leaves a thicker line across each corner. */
+  .control::after {
+    --cut: calc(0.7rem + 1px);
+    inset: 1px;
+    background:
+      linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat,
+      linear-gradient(var(--top), var(--bottom));
+  }
+  .control:hover,
+  .control[aria-expanded="true"],
+  .control[aria-selected="true"] {
+    --edge: rgb(66 191 255 / 0.85);
+    --top: #1a4260;
+    --bottom: #0d2234;
+    color: #a6e1ff;
+  }
+  .control:hover {
+    filter: drop-shadow(0 0 9px rgb(66 191 255 / 0.35));
+  }
+  .control:hover::after {
+    background-position: -30% 0, 0 0;
+    transition: background-position 0.55s ease-out;
+  }
+  .control[aria-selected="true"] {
+    filter: drop-shadow(0 0 6px rgb(66 191 255 / 0.25));
+  }
+  .control:active {
+    --top: #0d2234;
+    --bottom: #1a4260;
+  }
+
+  .control-main {
+    --edge: #7dd3ff;
+    --corner: #fff;
+    --top: #6fd0ff;
+    --bottom: #2ba6e6;
+    --shine: rgb(255 255 255 / 0.65);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #080f1b;
+  }
+  .control-main:hover {
+    --edge: #fff;
+    --top: #8bdaff;
+    --bottom: #42bfff;
+    color: #080f1b;
+    filter: drop-shadow(0 0 12px rgb(66 191 255 / 0.5));
+  }
+  .control-main:active {
+    --top: #2ba6e6;
+    --bottom: #6fd0ff;
+  }
+  .control-arrow {
+    transition: translate 0.25s ease;
+  }
+  .control:hover .control-arrow {
+    translate: 3px 0;
+  }
+
+  /* The list of destinations, drawn as a route. */
+  .route {
+    --cut: 1rem;
+    filter: drop-shadow(0 16px 26px rgb(0 0 0 / 0.6));
+  }
+  .route:not([hidden]) {
+    animation: route-open 0.2s ease-out;
+  }
+  .route::before,
+  .route::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  }
+  .route::before {
+    inset: 0;
+    background:
+      radial-gradient(circle at 0 0, #42bfff 1.4rem, transparent 6rem),
+      radial-gradient(circle at 100% 100%, #42bfff 1.4rem, transparent 6rem),
+      rgb(66 191 255 / 0.35);
+  }
+  .route::after {
+    --cut: calc(1rem + 1px);
+    inset: 1px;
+    background: linear-gradient(#12263a, #0a1522 60%);
+  }
+  .stop {
+    position: relative;
+  }
+  .stop a {
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .stop a:hover {
+    background: linear-gradient(90deg, rgb(66 191 255 / 0.18), transparent);
+    color: #a6e1ff;
+  }
+  .stop [aria-current] {
+    background: linear-gradient(90deg, rgb(66 191 255 / 0.22), transparent);
+    color: #a6e1ff;
+  }
+  /* The line between stops, lit as far as the visitor has travelled. */
+  .stop:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 1.5rem;
+    top: 1.45rem;
+    height: 100%;
+    width: 1px;
+    background: rgb(116 139 162 / 0.5);
+  }
+  .stop[data-passed="true"]::before {
+    background: #42bfff;
+    box-shadow: 0 0 6px rgb(66 191 255 / 0.8);
+  }
+  .stop::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: calc(1.5rem - 4px);
+    top: 1.15rem;
+    width: 9px;
+    height: 9px;
+    rotate: 45deg;
+    border: 1px solid #748ba2;
+    background: #0d1a2a;
+    pointer-events: none;
+    transition: border-color 0.18s ease;
+  }
+  .stop:hover::after,
+  .stop[data-passed="true"]::after {
+    border-color: #42bfff;
+  }
+  .stop:has([aria-current])::after {
+    border-color: #dff4ff;
+    background: #42bfff;
+    box-shadow: 0 0 10px 1px rgb(66 191 255 / 0.8);
+  }
+}
+@keyframes route-open {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route:not([hidden]) {
+    animation: none;
+  }
+  .control:hover::after,
+  .control-arrow {
+    transition: none;
+  }
+}
+/* High-contrast mode hides backgrounds, so it needs real borders. */
+@media (forced-colors: active) {
+  .control,
+  .route {
+    border: 1px solid;
+  }
+}
+/* Keeps the keyboard outline inside the list. */
+.stop a:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The opening loader: dawn from orbit. Everything follows --load, from 0 to 1. */
+@property --load {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.loader {
+  --horizon: 64%;
+  background: #050a13;
+  opacity: 0;
+  visibility: hidden;
+  /* Holds for a moment so that the finished sunrise is seen. */
+  transition: --load 0.35s ease-out, opacity 0.8s ease 0.4s, visibility 0s 1.2s;
+  pointer-events: none;
+}
+.loader[data-loading="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: --load 1s ease-out;
+  /* If scripts stall, the page still appears. */
+  animation: loader-give-up 0.6s 9s forwards;
+}
+@keyframes loader-give-up {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* The stars fade as the light grows. */
+.loader-stars {
+  opacity: calc(0.9 - 0.45 * var(--load));
+  background:
+    radial-gradient(1px 1px at 8% 18%, #dce7f2, transparent),
+    radial-gradient(1.5px 1.5px at 19% 42%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 27% 11%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 36% 52%, #dce7f2, transparent),
+    radial-gradient(1.5px 1.5px at 46% 15%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 58% 47%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 67% 9%, #dce7f2, transparent),
+    radial-gradient(1.5px 1.5px at 88% 38%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 85% 50%, #dce7f2, transparent),
+    radial-gradient(1px 1px at 93% 24%, #dce7f2, transparent);
+}
+.loader-sun {
+  position: absolute;
+  left: 50%;
+  top: var(--horizon);
+  width: max(90vw, 44rem);
+  aspect-ratio: 2.4;
+  translate: -50% -50%;
+  scale: calc(0.35 + 0.65 * var(--load));
+  opacity: calc(0.12 + 0.88 * var(--load));
+  background:
+    radial-gradient(closest-side, rgb(255 244 226 / 0.95), rgb(255 190 130 / 0.5) 9%, transparent 26%),
+    radial-gradient(closest-side, rgb(66 191 255 / 0.42), rgb(66 191 255 / 0.12) 48%, transparent);
+  transition: scale 0.9s ease-in;
+}
+/* As it finishes, the light swells into the first scene. */
+.loader[data-loading="false"] .loader-sun {
+  scale: 1.7;
+}
+.loader-planet {
+  --lit: calc(5% + 40% * var(--load));
+  position: absolute;
+  left: 50%;
+  top: var(--horizon);
+  width: max(190vw, 100rem);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 0, rgb(47 106 148 / calc(0.75 * var(--load))), transparent 24%), #04080f;
+}
+/* The lit edge, spreading out from the sun. */
+.loader-planet::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border-top: 3px solid #d9f1ff;
+  filter: drop-shadow(0 0 5px #42bfff) drop-shadow(0 -2px 16px #42bfff);
+  mask-image: linear-gradient(90deg, transparent calc(50% - var(--lit)), #000 50%, transparent calc(50% + var(--lit)));
+}
+/* Light fills the word from left to right. */
+.loader-word {
+  margin-right: -0.32em;
+  letter-spacing: 0.32em;
+  color: transparent;
+  background: linear-gradient(90deg, #f4faff calc(112% * var(--load) - 12%), rgb(116 139 162 / 0.42) calc(112% * var(--load))) text;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .loader[data-loading="true"],
+  .loader-sun {
+    transition: none;
+  }
+  .loader[data-loading="false"] .loader-sun {
+    scale: 1;
+  }
+}
+@media (forced-colors: active) {
+  .loader-word {
+    color: CanvasText;
+  }
+}
+
+/* Scrollbars are thin and grey. On wide screens the journey tracker replaces the page's own. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(116 135 155 / 0.5) transparent;
+}
+@media (min-width: 48rem) {
+  html {
+    scrollbar-width: none;
+  }
+}
+
+/* The journey tracker: a line down the side with a stop for each destination. */
+.tracker-route {
+  --step: 2.75rem;
+  position: relative;
+}
+[data-phase="loading"] .tracker {
+  visibility: hidden;
+}
+.tracker-route::before,
+.tracker-route::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--step) / 2 - 0.5px);
+  top: calc(var(--step) / 2);
+  width: 1px;
+  height: calc(var(--step) * (var(--stops) - 1));
+  background: rgb(160 180 200 / 0.4);
+  pointer-events: none;
+}
+/* The part already travelled. */
+.tracker-route::after {
+  background: #42bfff;
+  box-shadow: 0 0 6px rgb(66 191 255 / 0.8);
+  transform: scaleY(var(--travelled, 0));
+  transform-origin: top;
+}
+.tracker-stop {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--step);
+  height: var(--step);
+}
+.tracker-stop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  border: 1px solid #93a8bd;
+  background: #0d1a2a;
+  transition: scale 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.tracker-stop[data-passed="true"]::after {
+  border-color: #42bfff;
+}
+.tracker-stop[aria-current]::after {
+  scale: 1.35;
+  border-color: #dff4ff;
+  background: #42bfff;
+  box-shadow: 0 0 10px 1px rgb(66 191 255 / 0.8);
+}
+.tracker-stop:hover::after {
+  scale: 1.35;
+  border-color: #dff4ff;
+}
+/* The name appears when a stop is pointed at or reached by keyboard. */
+.tracker-name {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  translate: 0.4rem -50%;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.25rem;
+  background: rgb(8 15 27 / 0.9);
+  font-family: var(--font-grotesk), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, translate 0.18s ease;
+}
+.tracker-stop:is(:hover, :focus-visible) .tracker-name {
+  translate: 0 -50%;
+  opacity: 1;
+  visibility: visible;
+}
+.tracker-stop:focus-visible {
+  outline-offset: -6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tracker-stop::after,
+  .tracker-name {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .tracker-stop[aria-current]::after {
+    background: Highlight;
+  }
+}
